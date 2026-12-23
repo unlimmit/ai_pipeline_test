@@ -15,7 +15,7 @@ class ProductListQueryTest(TestCase):
         self.assertEqual(len(read_rows(response.content)), products)
         return len(captured.captured_queries)
 
-    # 목록을 여는 쿼리 수가 상품 수와 무관하다
+    # 목록을 여는 쿼리 수가 상품 수와 무관하다 · F-CATALOG-013 · T-CATALOG-013-REG-001
     def test_g1_query_count_does_not_grow(self):
         category = make_category("케이크", "cake")
         stores = [make_store(), make_store(), make_store(is_open=False)]
