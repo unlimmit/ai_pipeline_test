@@ -44,3 +44,38 @@
 ```
 
 측정 기록은 `C:\ai_pipeline\lab\module\app\harness\results\3\measure-after.json`에 남았습니다. 커밋하지 않은 상태(`fixed-2-dirty`)에서 잰 값입니다.
+
+---
+
+## 두 번째 리뷰 (code-review · 범위 `fixed-2..HEAD`)
+
+**결론:** 필수 수정은 없습니다. 앱 코드 변경은 `reservations/views.py`의 조건식 두 줄뿐이고 RP1 · RP6과 맞습니다. `manage.py test` 47개 통과.
+
+### Standards 축
+
+문서 규칙을 어긴 곳은 없습니다.
+
+- 바뀐 파일은 `reservations/views.py`, `notes/FEATURE_MAP.md`, `notes/review-3.md` 3개이고, 앱 파일은 「수정 파일」 안에만 있습니다. 테스트 · `harness/` · seed · 제공 도구는 그대로입니다.
+- 테스트 값에 맞춘 분기나 상수가 없습니다.
+- F-COMMON-002 행에 `reservations/views.py:reservation_new`를 더한 것은 맞습니다.
+- 판단 사항: 「서울 날짜로 묶기」가 뷰와 `status.py`에 따로 있습니다(Duplicated Code 가능성).
+
+### Spec 축
+
+빠진 요구사항, 범위 밖 동작, 잘못 구현한 곳은 없습니다.
+
+- RP1: `weekday()`(0=월)가 `closed_weekday`와 기준이 같고, 모든 매장에 적용됩니다.
+- RP6: `pickup_at__date`는 서울 날짜로 비교합니다(`test_n2_limit_scope`가 확인).
+- 제약 1~3, RP2~RP5: 확인 순서 · 문구 · 숫자 · 저장 코드는 바뀌지 않았습니다.
+- 뮤테이션이 찾는 문자열 6개가 그대로 있습니다(눈으로 대조).
+- 확인하지 않은 것: `check.py`의 `[범위]` · `[영향 범위]` · 측정 수치, 뮤테이션, `check.py all`, 브라우저.
+
+### 지적
+
+| 구분 | 파일:줄 | 문제 | 고칠 방법 |
+|---|---|---|---|
+| 필수 수정 | — | 없음 | — |
+| 참고 | `notes/keep-3.md` | N1 · N2 · N3 세 기능이 체크리스트에 없습니다. 테스트는 있고 통과합니다 | 참여자가 ★ 줄로 더할지 정함 |
+| 참고 | `reservations/views.py:63-78` | 합계 확인과 저장이 한 트랜잭션이 아니어서 동시 요청이 한도를 넘길 수 있습니다(추측). 전부터 있던 구조 | 별도 요청으로 다룸 |
+| 참고 | `reservations/views.py:35,42` | `pickup_time=11:00+09:00`처럼 시간대를 붙여 보내면 500 오류가 날 수 있습니다(추측: 요청은 보내지 않음). 화면은 이런 값을 보내지 않고, 전부터 있던 코드 | 필요하면 별도로 400 처리 |
+| 참고 | `db.sqlite3` 데이터 | 수정 전에 받은 휴무일 · 한도 초과 예약은 남습니다(추측) | 운영에서 확인할지 정함 |
