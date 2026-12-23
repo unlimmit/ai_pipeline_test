@@ -44,4 +44,4 @@
 | F-PICKUP-009 | 하루 한도는 시각이 달라도 그날 합계로 센다 | `reservations/views.py:reservation_new` · `templates/reservations/new.html` | T-PICKUP-009-REG-001 → test_c2_day_total | C2 |
 | F-PICKUP-010 | 본점 밖 매장도 그 매장의 휴무 요일에 거절하고, 안내에 요일과 매장 이름이 보인다 | `reservations/views.py:reservation_new` | T-PICKUP-010-FUNC-001 → test_n1_store_own_setting<br>T-PICKUP-010-REG-001 → test_c1_other_store_closed_weekday | N1, C1 |
 | F-PICKUP-011 | 하루 한도는 같은 매장 · 상품 · 서울 날짜의 예약만 더하고, 따로 정하지 않은 상품은 20개다 | `reservations/views.py:reservation_new` | T-PICKUP-011-FUNC-001 → test_n2_limit_scope<br>T-PICKUP-011-REG-001 → test_c2_default_limit_seoul_day | N2, C2 |
-| F-COMMON-002 | 예약 현황 표에 날짜 · 매장 · 상품별 합계와 「한도 초과」가 보인다 | `reservations/status.py:daily_status` · `templates/reservations/_status.html` · `reservations/models.py:PickupSetting.label` | T-COMMON-002-FUNC-001 → test_n3_status_table | N3 |
+| F-COMMON-002 | 예약 현황 표에 날짜 · 매장 · 상품별 합계와 「한도 초과」가 보인다 | `reservations/views.py:reservation_new` · `reservations/status.py:daily_status` · `templates/reservations/_status.html` · `reservations/models.py:PickupSetting.label` | T-COMMON-002-FUNC-001 → test_n3_status_table | N3 |
