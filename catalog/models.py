@@ -3,7 +3,7 @@
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.db import models
-from django.db.models import Count, Sum
+from django.db.models import Count, Prefetch, Sum
 
 
 class Category(models.Model):
@@ -37,6 +37,16 @@ class Store(models.Model):
         return self.name
 
 
+def open_store_stocks(stocks):
+    """영업 중인 매장의 재고만 남긴다. 휴업 매장 재고는 팔 수 없다. (요구사항 R4)"""
+    return stocks.filter(store__is_open=True)
+
+
+def visible_reviews(reviews):
+    """숨김 리뷰를 뺀다. (요구사항 R5)"""
+    return reviews.filter(is_hidden=False)
+
+
 class Product(models.Model):
     name = models.CharField(max_length=100)
     slug = models.SlugField(unique=True)
@@ -48,10 +58,25 @@ class Product(models.Model):
     def __str__(self):
         return self.name
 
+    @staticmethod
+    def list_prefetches():
+        """여러 상품을 한 번에 보여 줄 때 재료·재고·리뷰를 미리 읽는다(상품 수와 무관하게 쿼리 3번).
+
+        관계 이름이 아니라 별도 속성에 담는다. product.stocks.all() 등의 뜻은 바뀌지 않는다.
+        """
+        return (
+            Prefetch("ingredients", queryset=Ingredient.objects.order_by("name"), to_attr="list_ingredients"),
+            Prefetch("stocks", queryset=open_store_stocks(Stock.objects.all()), to_attr="list_open_stocks"),
+            Prefetch("reviews", queryset=visible_reviews(Review.objects.all()), to_attr="list_visible_reviews"),
+        )
+
     @property
     def ingredient_names(self):
         """재료 이름을 가나다순으로 최대 3개, 나머지는 '외 N개'로 줄인다. (요구사항 R3)"""
-        names = [i.name for i in self.ingredients.order_by("name")]
+        ingredients = getattr(self, "list_ingredients", None)
+        if ingredients is None:
+            ingredients = self.ingredients.order_by("name")
+        names = [i.name for i in ingredients]
         if len(names) <= 3:
             return ", ".join(names)
         return f"{', '.join(names[:3])} 외 {len(names) - 3}개"
@@ -59,17 +84,25 @@ class Product(models.Model):
     @property
     def stock_total(self):
         """영업 중인 매장의 재고만 더한다. 휴업 매장 재고는 팔 수 없으므로 빼야 한다. (요구사항 R4)"""
-        total = self.stocks.filter(store__is_open=True).aggregate(total=Sum("quantity"))["total"]
+        stocks = getattr(self, "list_open_stocks", None)
+        if stocks is not None:
+            return sum(stock.quantity for stock in stocks)
+        total = open_store_stocks(self.stocks).aggregate(total=Sum("quantity"))["total"]
         return total or 0
 
     @property
     def rating_summary(self):
         """숨김 리뷰를 뺀 평균 별점을 소수 첫째 자리까지(둘째 자리에서 반올림) 보여 준다. (요구사항 R5)"""
-        agg = self.reviews.filter(is_hidden=False).aggregate(total=Sum("rating"), count=Count("id"))
-        if not agg["count"]:
+        reviews = getattr(self, "list_visible_reviews", None)
+        if reviews is not None:
+            total, count = sum(review.rating for review in reviews), len(reviews)
+        else:
+            agg = visible_reviews(self.reviews).aggregate(total=Sum("rating"), count=Count("id"))
+            total, count = agg["total"], agg["count"]
+        if not count:
             return "리뷰 없음"
-        average = (Decimal(agg["total"]) / Decimal(agg["count"])).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
-        return f"{average} ({agg['count']})"
+        average = (Decimal(total) / Decimal(count)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+        return f"{average} ({count})"
 
 
 class Stock(models.Model):
