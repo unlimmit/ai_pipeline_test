@@ -43,7 +43,9 @@ class ProductListFeatureTest(TestCase):
         make_product("리뷰 없는 빵", self.cake, slug="none")
         make_product("리뷰 하나 빵", self.cake, slug="one", reviews=[5])
         make_product("숨김만 있는 빵", self.cake, slug="hidden", reviews=[(5, True)])
+        make_product("내림 빵", self.cake, slug="down", reviews=[4, 4, 5])
         return {
+            "down": ("내림 빵", "4.3 (3)"),
             "rated": ("숨김 있는 빵", "4.3 (4)"),
             "none": ("리뷰 없는 빵", "리뷰 없음"),
             "one": ("리뷰 하나 빵", "5.0 (1)"),

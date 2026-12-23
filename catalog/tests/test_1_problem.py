@@ -9,9 +9,9 @@ from catalog.tests.pages import read_rows
 
 
 class ProductListQueryTest(TestCase):
-    def count_queries(self, products):
+    def count_queries(self, url, products):
         with CaptureQueriesContext(connection) as captured:
-            response = self.client.get("/products/")
+            response = self.client.get(url)
         self.assertEqual(len(read_rows(response.content)), products)
         return len(captured.captured_queries)
 
@@ -19,10 +19,14 @@ class ProductListQueryTest(TestCase):
     def test_g1_query_count_does_not_grow(self):
         category = make_category("케이크", "cake")
         stores = [make_store(), make_store(), make_store(is_open=False)]
+        urls = {"전체": "/products/", "종류 선택": "/products/?category=cake"}
         make_products(5, category, stores)
-        few = self.count_queries(5)
+        few = {name: self.count_queries(url, 5) for name, url in urls.items()}
         make_products(20, category, stores)
-        many = self.count_queries(25)
-        message = f"상품 5개 → 쿼리 {few}개, 상품 25개 → 쿼리 {many}개({many - few}개 증가)"
-        self.assertEqual(many, few, message)
-        self.assertLessEqual(many, 8, message)
+        many = {name: self.count_queries(url, 25) for name, url in urls.items()}
+        for name in urls:
+            with self.subTest(화면=name):
+                message = (f"{name}: 상품 5개 → 쿼리 {few[name]}개, 상품 25개 → 쿼리 {many[name]}개"
+                           f"({many[name] - few[name]}개 증가)")
+                self.assertEqual(many[name], few[name], message)
+                self.assertLessEqual(many[name], 8, message)
